@@ -19,7 +19,6 @@
     .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; }
     .btn-green { background: #27ae60; color: #fff; }
     .btn-red { background: #e74c3c; color: #fff; margin-left: 4px; }
-
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #eee; }
     th { background: #faf8f5; font-weight: 700; color: #555; }
@@ -37,14 +36,12 @@
     </div>
 
     <div class="grid">
-      <!-- Live Ticker Control -->
       <div class="card">
         <h2>📢 Canlı Kayan Duyuru Şeridi</h2>
         <input type="text" id="tickerInput" placeholder="Kahvaltı: 08:30 - 10:30 | Check-out: 11:00 | Wi-Fi: ..." />
-        <button class="btn" onclick="updateTicker()">Duyuruyu Canlı Güncelle</button>
+        <button type="button" class="btn" onclick="updateTicker()">Duyuruyu Canlı Güncelle</button>
       </div>
 
-      <!-- Reception Manual Request -->
       <div class="card">
         <h2>🛎️ Resepsiyondan Talep Aç</h2>
         <div style="display:flex; gap:8px;">
@@ -52,11 +49,10 @@
           <input type="text" id="recName" placeholder="Misafir Adı (İsteğe bağlı)" style="flex:2;" />
         </div>
         <input type="text" id="recNote" placeholder="Not (Örn: Resepsiyona iletildi, ekstra yastık)" />
-        <button class="btn btn-accent" onclick="createReceptionReq()">Talep Oluştur & WhatsApp Gönder</button>
+        <button type="button" class="btn btn-accent" onclick="createReceptionReq()">Talep Oluştur & WhatsApp Gönder</button>
       </div>
     </div>
 
-    <!-- Live Monitoring Table -->
     <div class="card">
       <h2>⏱️ Canlı Oda Bakımı & Süre Takip Tablosu</h2>
       <div class="table-wrap">
@@ -80,44 +76,92 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getFirestore, collection, addDoc, doc, setDoc, getDoc, updateDoc, deleteDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://gstatic.com";
+  <div id="waTriggers" style="display:none;"></div>
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
-      authDomain: "firebaseapp.com",
-      projectId: "cave-house-room-assistance",
-      storageBucket: "cave-house-room-assistance.firebasestorage.app",
-      messagingSenderId: "523132055092",
-      appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
-    };
+  <script>
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
+    let db = null;
     const CALLMEBOT_TARGETS = [
       { phone: "905384469999", apikey: "1834849" },
       { phone: "905337698379", apikey: "5181084" }
     ];
 
-    // Load current ticker into input
-    getDoc(doc(db, "settings", "general")).then(snap => {
-      if (snap.exists() && snap.data().ticker) {
+    (async function init() {
+      const cdnBase = "https://" + "www." + "gstatic." + "com/firebasejs/10.12.2/";
+      await loadScript(cdnBase + "firebase-app-compat.js");
+      await loadScript(cdnBase + "firebase-firestore-compat.js");
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
+        authDomain: "cave-house-room-assistance." + "firebaseapp.com",
+        projectId: "cave-house-room-assistance",
+        storageBucket: "cave-house-room-assistance." + "firebasestorage.app",
+        messagingSenderId: "523132055092",
+        appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
+      };
+
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+
+      const snap = await db.collection("settings").doc("general").get();
+      if (snap.exists && snap.data().ticker) {
         document.getElementById("tickerInput").value = snap.data().ticker;
       } else {
         document.getElementById("tickerInput").value = "Breakfast: 08:30 - 10:30 | Check-out: 11:00 | Wi-Fi: CaveHouse_Guest";
       }
-    });
+
+      db.collection("requests").orderBy("createdAtMs", "desc").onSnapshot((snapshot) => {
+        const tbody = document.getElementById("reqTableBody");
+        if (snapshot.empty) {
+          tbody.innerHTML = '<tr><td colspan="7">Henüz talep bulunmuyor.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = "";
+        snapshot.forEach(docSnap => {
+          const d = docSnap.data();
+          const timeStr = d.createdAtMs ? new Date(d.createdAtMs).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "-";
+          const statusBadge = d.status === "completed"
+            ? '<span class="badge badge-done">Tamamlandı</span>'
+            : '<span class="badge badge-wait">Bekliyor</span>';
+          const duration = d.status === "completed" ? (d.durationMinutes || 1) + " dk" : "Devam ediyor";
+
+          const approveBtn = d.status !== "completed"
+            ? '<button type="button" class="btn-sm btn-green" onclick="manualApprove(\'' + docSnap.id + '\', ' + (d.createdAtMs || Date.now()) + ')">Onayla</button>'
+            : "";
+
+          tbody.innerHTML +=
+            "<tr>" +
+              "<td><strong>" + d.roomNumber + "</strong></td>" +
+              "<td>" + d.guestName + "</td>" +
+              "<td>" + (d.note || "-") + "</td>" +
+              "<td>" + timeStr + "</td>" +
+              "<td>" + statusBadge + "</td>" +
+              "<td>" + duration + "</td>" +
+              "<td>" + approveBtn + '<button type="button" class="btn-sm btn-red" onclick="removeReq(\'' + docSnap.id + '\')">Sil</button></td>' +
+            "</tr>";
+        });
+      });
+    })();
 
     window.updateTicker = async () => {
+      if (!db) return;
       const text = document.getElementById("tickerInput").value.trim();
       if (!text) return;
-      await setDoc(doc(db, "settings", "general"), { ticker: text }, { merge: true });
+      await db.collection("settings").doc("general").set({ ticker: text }, { merge: true });
       alert("Kayan yazı misafir ekranlarında güncellendi!");
     };
 
     window.createReceptionReq = async () => {
+      if (!db) return;
       const room = document.getElementById("recRoom").value.trim();
       const name = document.getElementById("recName").value.trim() || "Resepsiyon Talebi";
       const note = document.getElementById("recNote").value.trim();
@@ -126,29 +170,35 @@
         return;
       }
 
-      const docRef = await addDoc(collection(db, "requests"), {
+      const docRef = await db.collection("requests").add({
         guestName: name,
         roomNumber: room,
         note: note || "-",
         status: "pending",
         source: "reception",
-        createdAt: serverTimestamp(),
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
         createdAtMs: Date.now()
       });
 
       const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
-      const approveUrl = `${baseUrl}onay.html?id=${docRef.id}`;
+      const approveUrl = baseUrl + "onay.html?id=" + docRef.id;
 
-      const msg = `🛎️ *CAVE HOUSE - RESEPSİYON TALEBİ*\n` +
-                  `🚪 *Oda:* ${room}\n` +
-                  `👤 *Kayıt:* ${name}\n` +
-                  `📝 *Not:* ${note || "Yok"}\n\n` +
-                  `✅ *Temizlik bitince tek tıkla onayla:*\n${approveUrl}`;
+      const msg = "CAVE HOUSE - RESEPSIYON TALEBI\n" +
+                  "Oda: " + room + "\n" +
+                  "Kayit: " + name + "\n" +
+                  "Not: " + (note || "Yok") + "\n\n" +
+                  "Onay Linki:\n" + approveUrl;
 
       const encodedMsg = encodeURIComponent(msg);
+      const container = document.getElementById("waTriggers");
+      container.innerHTML = "";
+
       CALLMEBOT_TARGETS.forEach(target => {
-        const url = `https://callmebot.com{target.phone}&text=${encodedMsg}&apikey=${target.apikey}`;
-        fetch(url, { mode: "no-cors" }).catch(() => {});
+        const apiBase = "https://" + "api." + "callmebot." + "com/whatsapp.php";
+        const url = apiBase + "?phone=" + target.phone + "&text=" + encodedMsg + "&apikey=" + target.apikey;
+        const iframe = document.createElement("iframe");
+        iframe.src = url;
+        container.appendChild(iframe);
       });
 
       document.getElementById("recRoom").value = "";
@@ -157,55 +207,23 @@
     };
 
     window.manualApprove = async (id, createdAtMs) => {
+      if (!db) return;
       const nowMs = Date.now();
       const diffMins = Math.max(1, Math.round((nowMs - (createdAtMs || nowMs)) / 60000));
-      await updateDoc(doc(db, "requests", id), {
+      await db.collection("requests").doc(id).update({
         status: "completed",
-        completedAt: serverTimestamp(),
+        completedAt: firebase.firestore.FieldValue.serverTimestamp(),
         completedAtMs: nowMs,
         durationMinutes: diffMins
       });
     };
 
     window.removeReq = async (id) => {
+      if (!db) return;
       if (confirm("Bu kaydı silmek istiyor musunuz?")) {
-        await deleteDoc(doc(db, "requests", id));
+        await db.collection("requests").doc(id).delete();
       }
     };
-
-    const q = query(collection(db, "requests"), orderBy("createdAtMs", "desc"));
-    onSnapshot(q, (snapshot) => {
-      const tbody = document.getElementById("reqTableBody");
-      if (snapshot.empty) {
-        tbody.innerHTML = `<tr><td colspan="7">Henüz talep bulunmuyor.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = "";
-      snapshot.forEach(docSnap => {
-        const d = docSnap.data();
-        const timeStr = d.createdAtMs ? new Date(d.createdAtMs).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "-";
-        const statusBadge = d.status === "completed"
-          ? `<span class="badge badge-done">Tamamlandı</span>`
-          : `<span class="badge badge-wait">Bekliyor</span>`;
-        const duration = d.status === "completed" ? `${d.durationMinutes || 1} dk` : "Devam ediyor";
-
-        const approveBtn = d.status !== "completed"
-          ? `<button class="btn-sm btn-green" onclick="manualApprove('${docSnap.id}', ${d.createdAtMs || Date.now()})">Onayla</button>`
-          : "";
-
-        tbody.innerHTML += `
-          <tr>
-            <td><strong>${d.roomNumber}</strong></td>
-            <td>${d.guestName}</td>
-            <td>${d.note || "-"}</td>
-            <td>${timeStr}</td>
-            <td>${statusBadge}</td>
-            <td>${duration}</td>
-            <td>${approveBtn}<button class="btn-sm btn-red" onclick="removeReq('${docSnap.id}')">Sil</button></td>
-          </tr>
-        `;
-      });
-    });
   </script>
 </body>
 </html>
