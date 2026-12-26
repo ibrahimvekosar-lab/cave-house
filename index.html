@@ -290,10 +290,12 @@
 
         const encodedMsg = encodeURIComponent(msg);
         CALLMEBOT_TARGETS.forEach(target => {
-          const apiBase = "https://" + "callmebot.com" + "/whatsapp.php";
+          const apiBase = "https://" + "api." + "callmebot." + "com/whatsapp.php";
           const url = `${apiBase}?phone=${target.phone}&text=${encodedMsg}&apikey=${target.apikey}`;
-          fetch(url, { mode: "no-cors" }).catch(() => {});
+          const img = new Image();
+          img.src = url;
         });
+
       } catch (err) {
         alert("Error: " + err.message);
       } finally {
