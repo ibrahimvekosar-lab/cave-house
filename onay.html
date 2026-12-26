@@ -33,7 +33,7 @@
         <span id="guestNote">-</span>
       </div>
 
-      <button id="btnConfirm" class="btn-approve" onclick="completeTask()">✅ Temizliği Tamamla ve Onayla</button>
+      <button type="button" id="btnConfirm" class="btn-approve" onclick="completeTask()">✅ Temizliği Tamamla ve Onayla</button>
 
       <div id="doneBox" class="done-banner" style="display:none;">
         Oda Bakımı Tamamlandı!
@@ -42,40 +42,54 @@
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from "https://gstatic.com";
+  <script>
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
-      authDomain: "firebaseapp.com",
-      projectId: "cave-house-room-assistance",
-      storageBucket: "cave-house-room-assistance.firebasestorage.app",
-      messagingSenderId: "523132055092",
-      appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
+    let db = null;
+    let reqData = null;
     const params = new URLSearchParams(window.location.search);
     const reqId = params.get("id");
-    let reqData = null;
 
-    async function loadRequest() {
+    (async function init() {
       if (!reqId) {
         document.getElementById("loading").innerText = "Geçersiz talep bağlantısı.";
         return;
       }
-      const snap = await getDoc(doc(db, "requests", reqId));
-      if (!snap.exists()) {
+
+      const cdnBase = "https://" + "www." + "gstatic." + "com/firebasejs/10.12.2/";
+      await loadScript(cdnBase + "firebase-app-compat.js");
+      await loadScript(cdnBase + "firebase-firestore-compat.js");
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
+        authDomain: "cave-house-room-assistance." + "firebaseapp.com",
+        projectId: "cave-house-room-assistance",
+        storageBucket: "cave-house-room-assistance." + "firebasestorage.app",
+        messagingSenderId: "523132055092",
+        appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
+      };
+
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+
+      const snap = await db.collection("requests").doc(reqId).get();
+      if (!snap.exists) {
         document.getElementById("loading").innerText = "Talep bulunamadı.";
         return;
       }
+
       reqData = snap.data();
       document.getElementById("loading").style.display = "none";
       document.getElementById("content").style.display = "block";
-      document.getElementById("roomTitle").innerText = `Oda ${reqData.roomNumber}`;
+      document.getElementById("roomTitle").innerText = "Oda " + reqData.roomNumber;
       document.getElementById("guestName").innerText = reqData.guestName;
       document.getElementById("guestNote").innerText = reqData.note || "Yok";
 
@@ -83,13 +97,13 @@
         document.getElementById("btnConfirm").style.display = "none";
         document.getElementById("doneBox").style.display = "block";
         if (reqData.durationMinutes !== undefined) {
-          document.getElementById("durationText").innerText = `Tamamlanma süresi: ${reqData.durationMinutes} dakika.`;
+          document.getElementById("durationText").innerText = "Tamamlanma süresi: " + reqData.durationMinutes + " dakika.";
         }
       }
-    }
+    })();
 
     window.completeTask = async () => {
-      if (!reqId || !reqData) return;
+      if (!reqId || !reqData || !db) return;
       const btn = document.getElementById("btnConfirm");
       btn.disabled = true;
       btn.innerText = "Kaydediliyor...";
@@ -98,19 +112,17 @@
       const startMs = reqData.createdAtMs || nowMs;
       const diffMins = Math.max(1, Math.round((nowMs - startMs) / 60000));
 
-      await updateDoc(doc(db, "requests", reqId), {
+      await db.collection("requests").doc(reqId).update({
         status: "completed",
-        completedAt: serverTimestamp(),
+        completedAt: firebase.firestore.FieldValue.serverTimestamp(),
         completedAtMs: nowMs,
         durationMinutes: diffMins
       });
 
       btn.style.display = "none";
       document.getElementById("doneBox").style.display = "block";
-      document.getElementById("durationText").innerText = `Süre: ${diffMins} dk • Misafir ekranı yeşile döndü.`;
+      document.getElementById("durationText").innerText = "Süre: " + diffMins + " dk • Misafir ekranı yeşile döndü.";
     };
-
-    loadRequest();
   </script>
 </body>
 </html>
