@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cave House — Yönetim & Resepsiyon Paneli</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f4f2ee; color: #1f1f1f; padding: 20px 16px 50px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .top-bar h1 { font-size: 22px; color: #2c2520; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
+    .card h2 { font-size: 16px; margin-bottom: 12px; color: #2c2520; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+    input { width: 100%; padding: 11px 12px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 14px; margin-bottom: 10px; }
+    .btn { padding: 11px 16px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; color: #fff; background: #2c2520; width: 100%; }
+    .btn-accent { background: #b87a3d; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; }
+    .btn-green { background: #27ae60; color: #fff; }
+    .btn-red { background: #e74c3c; color: #fff; margin-left: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #faf8f5; font-weight: 700; color: #555; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; display: inline-block; }
+    .badge-wait { background: #fff3cd; color: #856404; }
+    .badge-done { background: #d4edda; color: #155724; }
+    .table-wrap { overflow-x: auto; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="top-bar">
+      <h1>🏨 CAVE HOUSE — Yönetim & Resepsiyon Paneli</h1>
+    </div>
+
+    <div class="grid">
+      <!-- Live Ticker Control -->
+      <div class="card">
+        <h2>📢 Canlı Kayan Duyuru Şeridi</h2>
+        <input type="text" id="tickerInput" placeholder="Kahvaltı: 08:30 - 10:30 | Check-out: 11:00 | Wi-Fi: ..." />
+        <button class="btn" onclick="updateTicker()">Duyuruyu Canlı Güncelle</button>
+      </div>
+
+      <!-- Reception Manual Request -->
+      <div class="card">
+        <h2>🛎️ Resepsiyondan Talep Aç</h2>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="recRoom" placeholder="Oda No (Örn: 102)" style="flex:1;" />
+          <input type="text" id="recName" placeholder="Misafir Adı (İsteğe bağlı)" style="flex:2;" />
+        </div>
+        <input type="text" id="recNote" placeholder="Not (Örn: Resepsiyona iletildi, ekstra yastık)" />
+        <button class="btn btn-accent" onclick="createReceptionReq()">Talep Oluştur & WhatsApp Gönder</button>
+      </div>
+    </div>
+
+    <!-- Live Monitoring Table -->
+    <div class="card">
+      <h2>⏱️ Canlı Oda Bakımı & Süre Takip Tablosu</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Oda</th>
+              <th>Misafir / Kaynak</th>
+              <th>Not</th>
+              <th>Talep Saati</th>
+              <th>Durum</th>
+              <th>Süre</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody id="reqTableBody">
+            <tr><td colspan="7">Yükleniyor...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getFirestore, collection, addDoc, doc, setDoc, getDoc, updateDoc, deleteDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
+      authDomain: "firebaseapp.com",
+      projectId: "cave-house-room-assistance",
+      storageBucket: "cave-house-room-assistance.firebasestorage.app",
+      messagingSenderId: "523132055092",
+      appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const CALLMEBOT_TARGETS = [
+      { phone: "905384469999", apikey: "1834849" },
+      { phone: "905337698379", apikey: "5181084" }
+    ];
+
+    // Load current ticker into input
+    getDoc(doc(db, "settings", "general")).then(snap => {
+      if (snap.exists() && snap.data().ticker) {
+        document.getElementById("tickerInput").value = snap.data().ticker;
+      } else {
+        document.getElementById("tickerInput").value = "Breakfast: 08:30 - 10:30 | Check-out: 11:00 | Wi-Fi: CaveHouse_Guest";
+      }
+    });
+
+    window.updateTicker = async () => {
+      const text = document.getElementById("tickerInput").value.trim();
+      if (!text) return;
+      await setDoc(doc(db, "settings", "general"), { ticker: text }, { merge: true });
+      alert("Kayan yazı misafir ekranlarında güncellendi!");
+    };
+
+    window.createReceptionReq = async () => {
+      const room = document.getElementById("recRoom").value.trim();
+      const name = document.getElementById("recName").value.trim() || "Resepsiyon Talebi";
+      const note = document.getElementById("recNote").value.trim();
+      if (!room) {
+        alert("Lütfen oda numarasını giriniz.");
+        return;
+      }
+
+      const docRef = await addDoc(collection(db, "requests"), {
+        guestName: name,
+        roomNumber: room,
+        note: note || "-",
+        status: "pending",
+        source: "reception",
+        createdAt: serverTimestamp(),
+        createdAtMs: Date.now()
+      });
+
+      const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
+      const approveUrl = `${baseUrl}onay.html?id=${docRef.id}`;
+
+      const msg = `🛎️ *CAVE HOUSE - RESEPSİYON TALEBİ*\n` +
+                  `🚪 *Oda:* ${room}\n` +
+                  `👤 *Kayıt:* ${name}\n` +
+                  `📝 *Not:* ${note || "Yok"}\n\n` +
+                  `✅ *Temizlik bitince tek tıkla onayla:*\n${approveUrl}`;
+
+      const encodedMsg = encodeURIComponent(msg);
+      CALLMEBOT_TARGETS.forEach(target => {
+        const url = `https://callmebot.com{target.phone}&text=${encodedMsg}&apikey=${target.apikey}`;
+        fetch(url, { mode: "no-cors" }).catch(() => {});
+      });
+
+      document.getElementById("recRoom").value = "";
+      document.getElementById("recName").value = "";
+      document.getElementById("recNote").value = "";
+    };
+
+    window.manualApprove = async (id, createdAtMs) => {
+      const nowMs = Date.now();
+      const diffMins = Math.max(1, Math.round((nowMs - (createdAtMs || nowMs)) / 60000));
+      await updateDoc(doc(db, "requests", id), {
+        status: "completed",
+        completedAt: serverTimestamp(),
+        completedAtMs: nowMs,
+        durationMinutes: diffMins
+      });
+    };
+
+    window.removeReq = async (id) => {
+      if (confirm("Bu kaydı silmek istiyor musunuz?")) {
+        await deleteDoc(doc(db, "requests", id));
+      }
+    };
+
+    const q = query(collection(db, "requests"), orderBy("createdAtMs", "desc"));
+    onSnapshot(q, (snapshot) => {
+      const tbody = document.getElementById("reqTableBody");
+      if (snapshot.empty) {
+        tbody.innerHTML = `<tr><td colspan="7">Henüz talep bulunmuyor.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = "";
+      snapshot.forEach(docSnap => {
+        const d = docSnap.data();
+        const timeStr = d.createdAtMs ? new Date(d.createdAtMs).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "-";
+        const statusBadge = d.status === "completed"
+          ? `<span class="badge badge-done">Tamamlandı</span>`
+          : `<span class="badge badge-wait">Bekliyor</span>`;
+        const duration = d.status === "completed" ? `${d.durationMinutes || 1} dk` : "Devam ediyor";
+
+        const approveBtn = d.status !== "completed"
+          ? `<button class="btn-sm btn-green" onclick="manualApprove('${docSnap.id}', ${d.createdAtMs || Date.now()})">Onayla</button>`
+          : "";
+
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${d.roomNumber}</strong></td>
+            <td>${d.guestName}</td>
+            <td>${d.note || "-"}</td>
+            <td>${timeStr}</td>
+            <td>${statusBadge}</td>
+            <td>${duration}</td>
+            <td>${approveBtn}<button class="btn-sm btn-red" onclick="removeReq('${docSnap.id}')">Sil</button></td>
+          </tr>
+        `;
+      });
+    });
+  </script>
+</body>
+</html>
