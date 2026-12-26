@@ -21,48 +21,33 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
-
-    /* Marquee Ticker */
-    .ticker-wrap { width: 100%; overflow: hidden; background: var(--primary); color: #fff; padding: 10px 0; font-size: 14px; font-weight: 500; letter-spacing: 0.3px; }
+    .ticker-wrap { width: 100%; overflow: hidden; background: var(--primary); color: #fff; padding: 10px 0; font-size: 14px; font-weight: 500; }
     .ticker { display: inline-block; white-space: nowrap; padding-left: 100%; animation: marquee 22s linear infinite; }
     @keyframes marquee { 0% { transform: translate(0, 0); } 100% { transform: translate(-100%, 0); } }
-
     .container { max-width: 460px; width: 100%; margin: 0 auto; padding: 20px 16px 40px; flex: 1; }
-
-    /* Header */
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
-    .brand h1 { font-size: 22px; font-weight: 700; color: var(--primary); letter-spacing: 0.5px; }
+    .brand h1 { font-size: 22px; font-weight: 700; color: var(--primary); }
     .brand p { font-size: 13px; color: var(--muted); margin-top: 2px; }
-    .lang-btn { background: #fff; border: 1px solid #dcd7cf; border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--primary); cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
-
-    /* Card */
+    .lang-btn { background: #fff; border: 1px solid #dcd7cf; border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--primary); cursor: pointer; }
     .card { background: var(--card); border-radius: 18px; padding: 22px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); margin-bottom: 18px; }
     .card-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--primary); }
     .card-desc { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
-
     label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--primary); }
-    input, textarea { width: 100%; padding: 14px; border: 1.5px solid #e0dbd3; border-radius: 12px; font-size: 16px; background: #faf9f7; margin-bottom: 14px; outline: none; transition: border 0.2s; }
+    input, textarea { width: 100%; padding: 14px; border: 1.5px solid #e0dbd3; border-radius: 12px; font-size: 16px; background: #faf9f7; margin-bottom: 14px; outline: none; }
     input:focus, textarea:focus { border-color: var(--accent); background: #fff; }
     textarea { resize: none; height: 84px; }
-
-    .btn { width: 100%; padding: 16px; border: none; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; transition: transform 0.1s, opacity 0.2s; }
-    .btn:active { transform: scale(0.98); }
+    .btn { width: 100%; padding: 16px; border: none; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
     .btn-primary { background: var(--primary); color: #fff; }
-    .btn-accent { background: var(--accent); color: #fff; font-size: 17px; box-shadow: 0 6px 16px rgba(184, 122, 61, 0.3); }
+    .btn-accent { background: var(--accent); color: #fff; font-size: 17px; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-
     .guest-badge { display: inline-flex; align-items: center; gap: 8px; background: #ece8e1; padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--primary); margin-bottom: 16px; }
-
-    /* Status Cards */
-    .status-box { border-radius: 16px; padding: 20px; border: 2px solid; margin-top: 10px; animation: fadeIn 0.3s ease; }
+    .status-box { border-radius: 16px; padding: 20px; border: 2px solid; margin-top: 10px; }
     .status-wait { background: var(--wait-bg); border-color: var(--wait-border); color: var(--wait-text); }
     .status-done { background: var(--done-bg); border-color: var(--done-border); color: var(--done-text); }
     .status-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-    .status-sub { font-size: 14px; line-height: 1.45; opacity: 0.92; }
-
+    .status-sub { font-size: 14px; line-height: 1.45; }
     .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--wait-border); display: inline-block; animation: pulseAnim 1.4s infinite; }
     @keyframes pulseAnim { 0% { transform: scale(0.9); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.5; } 100% { transform: scale(0.9); opacity: 1; } }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -78,10 +63,9 @@
         <h1>CAVE HOUSE</h1>
         <p id="subTitle">Digital Room Assistant</p>
       </div>
-      <button class="lang-btn" id="langToggle" onclick="toggleLang()">TR</button>
+      <button type="button" class="lang-btn" id="langToggle" onclick="toggleLang()">TR</button>
     </div>
 
-    <!-- Check-in View -->
     <div id="checkinCard" class="card">
       <div class="card-title" id="ciTitle">Welcome to Cave House</div>
       <div class="card-desc" id="ciDesc">Please enter your name and room number once to access instant housekeeping service.</div>
@@ -89,10 +73,9 @@
       <input type="text" id="inputName" placeholder="e.g. John Doe" />
       <label id="lblRoom">Room Number</label>
       <input type="text" id="inputRoom" placeholder="e.g. 104" />
-      <button class="btn btn-primary" id="btnCheckin" onclick="saveGuest()">Continue</button>
+      <button type="button" class="btn btn-primary" id="btnCheckin" onclick="saveGuest()">Continue</button>
     </div>
 
-    <!-- Main Guest Request View -->
     <div id="requestCard" class="card hidden">
       <div class="guest-badge" id="guestBadge">Room 104 • John Doe</div>
       <div class="card-title" id="reqTitle">Housekeeping Service</div>
@@ -101,97 +84,51 @@
       <div id="formArea">
         <label id="lblNote">Special Note (Optional)</label>
         <textarea id="inputNote" placeholder="e.g. Extra towels, preferred cleaning time..."></textarea>
-        <button class="btn btn-accent" id="btnRequest" onclick="sendRequest()">I Want Room Service</button>
+        <button type="button" class="btn btn-accent" id="btnRequest" onclick="sendRequest()">I Want Room Service</button>
       </div>
 
-      <!-- Live Status Area -->
       <div id="statusWaiting" class="status-box status-wait hidden">
-        <div class="status-title"><span class="pulse"></span> <span id="waitTitle">Request Received — Waiting</span></div>
-        <div class="status-sub" id="waitDesc">Our housekeeping team has been notified. Keep this screen open; it will automatically turn green once your room is ready.</div>
+        <div class="status-title"><span class="pulse"></span> <span id="waitTitle">Waiting — Request Sent</span></div>
+        <div class="status-sub" id="waitDesc">Housekeeping has been notified via WhatsApp. Keep this screen open; it will automatically turn green when completed.</div>
       </div>
 
       <div id="statusCompleted" class="status-box status-done hidden">
         <div class="status-title">✅ <span id="doneTitle">Your Room Service is Completed</span></div>
-        <div class="status-sub" id="doneDesc">Your room has been refreshed. We wish you a pleasant stay at Cave House!</div>
-        <button class="btn btn-primary" style="margin-top:14px; padding:12px; font-size:14px;" id="btnNewReq" onclick="resetForm()">New Request</button>
+        <div class="status-sub" id="doneDesc">Your room has been refreshed. We wish you a wonderful stay at Cave House!</div>
+        <button type="button" class="btn btn-primary" style="margin-top:14px; padding:12px; font-size:14px;" id="btnNewReq" onclick="resetForm()">Request Again</button>
       </div>
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getFirestore, collection, addDoc, doc, onSnapshot, serverTimestamp } from "https://gstatic.com";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
-      authDomain: "firebaseapp.com",
-      projectId: "cave-house-room-assistance",
-      storageBucket: "cave-house-room-assistance.firebasestorage.app",
-      messagingSenderId: "523132055092",
-      appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-
-    const CALLMEBOT_TARGETS = [
-      { phone: "905384469999", apikey: "1834849" },
-      { phone: "905337698379", apikey: "5181084" }
-    ];
-
+  <script>
     let lang = "en";
     const dict = {
       en: {
-        toggle: "TR",
-        subTitle: "Digital Room Assistant",
-        ciTitle: "Welcome to Cave House",
+        toggle: "TR", subTitle: "Digital Room Assistant", ciTitle: "Welcome to Cave House",
         ciDesc: "Please enter your name and room number once to access instant housekeeping service.",
-        lblName: "Guest Name",
-        phName: "e.g. John Doe",
-        lblRoom: "Room Number",
-        phRoom: "e.g. 104",
-        btnCheckin: "Continue",
-        reqTitle: "Housekeeping Service",
+        lblName: "Guest Name", phName: "e.g. John Doe", lblRoom: "Room Number", phRoom: "e.g. 104",
+        btnCheckin: "Continue", reqTitle: "Housekeeping Service",
         reqDesc: "Tap the button below to request room cleaning. You can also add a special note if needed.",
-        lblNote: "Special Note (Optional)",
-        phNote: "e.g. Extra towels, preferred cleaning time...",
-        btnRequest: "I Want Room Service",
-        waitTitle: "Waiting — Request Sent",
+        lblNote: "Special Note (Optional)", phNote: "e.g. Extra towels, preferred cleaning time...",
+        btnRequest: "I Want Room Service", waitTitle: "Waiting — Request Sent",
         waitDesc: "Housekeeping has been notified via WhatsApp. Keep this screen open; it will automatically turn green when completed.",
         doneTitle: "Your Room Service is Completed",
         doneDesc: "Your room has been refreshed. We wish you a wonderful stay at Cave House!",
-        btnNewReq: "Request Again",
-        roomWord: "Room",
-        alertFill: "Please enter both your name and room number."
+        btnNewReq: "Request Again", roomWord: "Room", alertFill: "Please enter both your name and room number."
       },
       tr: {
-        toggle: "EN",
-        subTitle: "Dijital Oda Asistanı",
-        ciTitle: "Cave House'a Hoş Geldiniz",
+        toggle: "EN", subTitle: "Dijital Oda Asistanı", ciTitle: "Cave House'a Hoş Geldiniz",
         ciDesc: "Hızlı oda bakımı talebi oluşturmak için adınızı ve oda numaranızı bir kez giriniz.",
-        lblName: "Adınız Soyadınız",
-        phName: "Örn: Ahmet Yılmaz",
-        lblRoom: "Oda Numarası",
-        phRoom: "Örn: 104",
-        btnCheckin: "Giriş Yap",
-        reqTitle: "Oda Bakımı & Temizlik",
+        lblName: "Adınız Soyadınız", phName: "Örn: Ahmet Yılmaz", lblRoom: "Oda Numarası", phRoom: "Örn: 104",
+        btnCheckin: "Giriş Yap", reqTitle: "Oda Bakımı & Temizlik",
         reqDesc: "Oda temizliği istemek için aşağıdaki butona dokunun. İsterseniz özel notunuzu ekleyebilirsiniz.",
-        lblNote: "Özel Notunuz (İsteğe Bağlı)",
-        phNote: "Örn: Ekstra havlu, saat tercihi vb...",
-        btnRequest: "Oda Bakımı İstiyorum",
-        waitTitle: "Bekliyor — Talebiniz İletildi",
+        lblNote: "Özel Notunuz (İsteğe Bağlı)", phNote: "Örn: Ekstra havlu, saat tercihi vb...",
+        btnRequest: "Oda Bakımı İstiyorum", waitTitle: "Bekliyor — Talebiniz İletildi",
         waitDesc: "Kat görevlisine bildirim gönderildi. Sayfayı yenilemenize gerek yok; temizlik tamamlandığı an ekran yeşile dönecektir.",
         doneTitle: "Odanızın Bakımı Tamamlandı",
         doneDesc: "Odanız hazırlanmıştır. Cave House'ta keyifli bir konaklama dileriz!",
-        btnNewReq: "Yeni Talep Oluştur",
-        roomWord: "Oda",
-        alertFill: "Lütfen adınızı ve oda numaranızı eksiksiz giriniz."
+        btnNewReq: "Yeni Talep Oluştur", roomWord: "Oda", alertFill: "Lütfen adınızı ve oda numaranızı eksiksiz giriniz."
       }
-    };
-
-    window.toggleLang = () => {
-      lang = lang === "en" ? "tr" : "en";
-      applyLang();
     };
 
     function applyLang() {
@@ -222,14 +159,12 @@
       }
     }
 
-    // Live Marquee Listener
-    onSnapshot(doc(db, "settings", "general"), (snap) => {
-      if (snap.exists() && snap.data().ticker) {
-        document.getElementById("tickerText").innerText = snap.data().ticker;
-      }
-    });
+    function toggleLang() {
+      lang = lang === "en" ? "tr" : "en";
+      applyLang();
+    }
 
-    window.saveGuest = () => {
+    function saveGuest() {
       const name = document.getElementById("inputName").value.trim();
       const room = document.getElementById("inputRoom").value.trim();
       if (!name || !room) {
@@ -238,14 +173,52 @@
       }
       localStorage.setItem("cave_guest", JSON.stringify({ name, room }));
       initGuestView();
+    }
+
+    function initGuestView() {
+      const guest = JSON.parse(localStorage.getItem("cave_guest") || "null");
+      if (!guest) return;
+      document.getElementById("checkinCard").classList.add("hidden");
+      document.getElementById("requestCard").classList.remove("hidden");
+      applyLang();
+      if (window.startListeningActiveReq) window.startListeningActiveReq();
+    }
+
+    applyLang();
+    initGuestView();
+  </script>
+
+  <script src="https://gstatic.com"></script>
+  <script src="https://gstatic.com"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
+      authDomain: "firebaseapp.com",
+      projectId: "cave-house-room-assistance",
+      storageBucket: "cave-house-room-assistance.firebasestorage.app",
+      messagingSenderId: "523132055092",
+      appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
     };
 
-    let unsubscribeReq = null;
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
 
+    const CALLMEBOT_TARGETS = [
+      { phone: "905384469999", apikey: "1834849" },
+      { phone: "905337698379", apikey: "5181084" }
+    ];
+
+    db.collection("settings").doc("general").onSnapshot((snap) => {
+      if (snap.exists && snap.data().ticker) {
+        document.getElementById("tickerText").innerText = snap.data().ticker;
+      }
+    });
+
+    let unsubscribeReq = null;
     function listenRequest(reqId) {
       if (unsubscribeReq) unsubscribeReq();
-      unsubscribeReq = onSnapshot(doc(db, "requests", reqId), (snap) => {
-        if (!snap.exists()) return;
+      unsubscribeReq = db.collection("requests").doc(reqId).onSnapshot((snap) => {
+        if (!snap.exists) return;
         const data = snap.data();
         document.getElementById("formArea").classList.add("hidden");
         if (data.status === "completed") {
@@ -258,18 +231,11 @@
       });
     }
 
-    function initGuestView() {
-      const guest = JSON.parse(localStorage.getItem("cave_guest") || "null");
-      if (!guest) return;
-      document.getElementById("checkinCard").classList.add("hidden");
-      document.getElementById("requestCard").classList.remove("hidden");
-      applyLang();
-
+    window.startListeningActiveReq = () => {
       const activeReqId = localStorage.getItem("cave_active_req");
-      if (activeReqId) {
-        listenRequest(activeReqId);
-      }
-    }
+      if (activeReqId) listenRequest(activeReqId);
+    };
+    window.startListeningActiveReq();
 
     window.sendRequest = async () => {
       const guest = JSON.parse(localStorage.getItem("cave_guest") || "null");
@@ -279,20 +245,19 @@
       btn.disabled = true;
 
       try {
-        const docRef = await addDoc(collection(db, "requests"), {
+        const docRef = await db.collection("requests").add({
           guestName: guest.name,
           roomNumber: guest.room,
           note: note || "-",
           status: "pending",
           source: "guest",
-          createdAt: serverTimestamp(),
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
           createdAtMs: Date.now()
         });
 
         localStorage.setItem("cave_active_req", docRef.id);
         listenRequest(docRef.id);
 
-        // Build approval URL dynamically based on current GitHub Pages path
         const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
         const approveUrl = `${baseUrl}onay.html?id=${docRef.id}`;
 
@@ -304,12 +269,12 @@
 
         const encodedMsg = encodeURIComponent(msg);
         CALLMEBOT_TARGETS.forEach(target => {
-          const url = `https://callmebot.com{target.phone}&text=${encodedMsg}&apikey=${target.apikey}`;
+          const apiBase = "https://" + "callmebot.com";
+          const url = `${apiBase}?phone=${target.phone}&text=${encodedMsg}&apikey=${target.apikey}`;
           fetch(url, { mode: "no-cors" }).catch(() => {});
         });
-
       } catch (err) {
-        alert("Connection error. Please try again.");
+        alert("Hata: " + err.message);
       } finally {
         btn.disabled = false;
       }
@@ -323,9 +288,6 @@
       document.getElementById("statusWaiting").classList.add("hidden");
       document.getElementById("formArea").classList.remove("hidden");
     };
-
-    applyLang();
-    initGuestView();
   </script>
 </body>
 </html>
