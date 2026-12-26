@@ -25,10 +25,16 @@
     .ticker { display: inline-block; white-space: nowrap; padding-left: 100%; animation: marquee 22s linear infinite; }
     @keyframes marquee { 0% { transform: translate(0, 0); } 100% { transform: translate(-100%, 0); } }
     .container { max-width: 460px; width: 100%; margin: 0 auto; padding: 20px 16px 40px; flex: 1; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
     .brand h1 { font-size: 22px; font-weight: 700; color: var(--primary); }
     .brand p { font-size: 13px; color: var(--muted); margin-top: 2px; }
     .lang-btn { background: #fff; border: 1px solid #dcd7cf; border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--primary); cursor: pointer; }
+    
+    /* Room-Specific Personal Alert Banner */
+    .room-alert { background: linear-gradient(135deg, #2c2520 0%, #4a3b31 100%); color: #fff; border-radius: 16px; padding: 16px 18px; margin-bottom: 16px; box-shadow: 0 8px 20px rgba(44, 37, 32, 0.2); border-left: 5px solid #e09f5a; animation: fadeIn 0.35s ease; }
+    .room-alert-tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #f3c68f; margin-bottom: 5px; display: block; }
+    .room-alert-msg { font-size: 15px; line-height: 1.45; font-weight: 500; }
+
     .card { background: var(--card); border-radius: 18px; padding: 22px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); margin-bottom: 18px; }
     .card-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--primary); }
     .card-desc { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
@@ -40,7 +46,9 @@
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; font-size: 17px; }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .guest-badge { display: inline-flex; align-items: center; gap: 8px; background: #ece8e1; padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--primary); margin-bottom: 16px; }
+    .badge-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .guest-badge { display: inline-flex; align-items: center; gap: 8px; background: #ece8e1; padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--primary); }
+    .change-btn { background: transparent; border: 1px solid #d5cfc6; color: var(--muted); padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .status-box { border-radius: 16px; padding: 20px; border: 2px solid; margin-top: 10px; }
     .status-wait { background: var(--wait-bg); border-color: var(--wait-border); color: var(--wait-text); }
     .status-done { background: var(--done-bg); border-color: var(--done-border); color: var(--done-text); }
@@ -48,6 +56,7 @@
     .status-sub { font-size: 14px; line-height: 1.45; }
     .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--wait-border); display: inline-block; animation: pulseAnim 1.4s infinite; }
     @keyframes pulseAnim { 0% { transform: scale(0.9); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.5; } 100% { transform: scale(0.9); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
     .hidden { display: none !important; }
   </style>
 </head>
@@ -66,6 +75,12 @@
       <button type="button" class="lang-btn" id="langToggle" onclick="toggleLang()">TR</button>
     </div>
 
+    <!-- Room Specific Personal Note (Balloon, Transfer, etc.) -->
+    <div id="roomAlertBox" class="room-alert hidden">
+      <span class="room-alert-tag" id="roomAlertTag">🎈 PERSONAL NOTE FOR YOUR ROOM</span>
+      <div class="room-alert-msg" id="roomAlertMsg"></div>
+    </div>
+
     <div id="checkinCard" class="card">
       <div class="card-title" id="ciTitle">Welcome to Cave House</div>
       <div class="card-desc" id="ciDesc">Please enter your name and room number once to access instant housekeeping service.</div>
@@ -77,7 +92,10 @@
     </div>
 
     <div id="requestCard" class="card hidden">
-      <div class="guest-badge" id="guestBadge">Room 104 • John Doe</div>
+      <div class="badge-row">
+        <div class="guest-badge" id="guestBadge">Room 104 • John Doe</div>
+        <button type="button" class="change-btn" id="btnChangeRoom" onclick="changeRoom()">Change Room</button>
+      </div>
       <div class="card-title" id="reqTitle">Housekeeping Service</div>
       <div class="card-desc" id="reqDesc">Tap the button below to request room cleaning. You can also add a special note if needed.</div>
 
@@ -100,6 +118,8 @@
     </div>
   </div>
 
+  <div id="waTriggers" style="display:none;"></div>
+
   <script>
     let lang = "en";
     const dict = {
@@ -107,27 +127,29 @@
         toggle: "TR", subTitle: "Digital Room Assistant", ciTitle: "Welcome to Cave House",
         ciDesc: "Please enter your name and room number once to access instant housekeeping service.",
         lblName: "Guest Name", phName: "e.g. John Doe", lblRoom: "Room Number", phRoom: "e.g. 104",
-        btnCheckin: "Continue", reqTitle: "Housekeeping Service",
+        btnCheckin: "Continue", changeRoom: "Change Room", reqTitle: "Housekeeping Service",
         reqDesc: "Tap the button below to request room cleaning. You can also add a special note if needed.",
         lblNote: "Special Note (Optional)", phNote: "e.g. Extra towels, preferred cleaning time...",
         btnRequest: "I Want Room Service", waitTitle: "Waiting — Request Sent",
         waitDesc: "Housekeeping has been notified via WhatsApp. Keep this screen open; it will automatically turn green when completed.",
         doneTitle: "Your Room Service is Completed",
         doneDesc: "Your room has been refreshed. We wish you a wonderful stay at Cave House!",
-        btnNewReq: "Request Again", roomWord: "Room", alertFill: "Please enter both your name and room number."
+        btnNewReq: "Request Again", roomWord: "Room", alertFill: "Please enter both your name and room number.",
+        personalTag: "🎈 PERSONAL MESSAGE FOR YOUR ROOM"
       },
       tr: {
         toggle: "EN", subTitle: "Dijital Oda Asistanı", ciTitle: "Cave House'a Hoş Geldiniz",
         ciDesc: "Hızlı oda bakımı talebi oluşturmak için adınızı ve oda numaranızı bir kez giriniz.",
         lblName: "Adınız Soyadınız", phName: "Örn: Ahmet Yılmaz", lblRoom: "Oda Numarası", phRoom: "Örn: 104",
-        btnCheckin: "Giriş Yap", reqTitle: "Oda Bakımı & Temizlik",
+        btnCheckin: "Giriş Yap", changeRoom: "Oda Değiştir", reqTitle: "Oda Bakımı & Temizlik",
         reqDesc: "Oda temizliği istemek için aşağıdaki butona dokunun. İsterseniz özel notunuzu ekleyebilirsiniz.",
         lblNote: "Özel Notunuz (İsteğe Bağlı)", phNote: "Örn: Ekstra havlu, saat tercihi vb...",
         btnRequest: "Oda Bakımı İstiyorum", waitTitle: "Bekliyor — Talebiniz İletildi",
         waitDesc: "Kat görevlisine bildirim gönderildi. Sayfayı yenilemenize gerek yok; temizlik tamamlandığı an ekran yeşile dönecektir.",
         doneTitle: "Odanızın Bakımı Tamamlandı",
         doneDesc: "Odanız hazırlanmıştır. Cave House'ta keyifli bir konaklama dileriz!",
-        btnNewReq: "Yeni Talep Oluştur", roomWord: "Oda", alertFill: "Lütfen adınızı ve oda numaranızı eksiksiz giriniz."
+        btnNewReq: "Yeni Talep Oluştur", roomWord: "Oda", alertFill: "Lütfen adınızı ve oda numaranızı eksiksiz giriniz.",
+        personalTag: "🎈 ODANIZA ÖZEL HATIRLATMA & BİLGİ"
       }
     };
 
@@ -142,6 +164,7 @@
       document.getElementById("lblRoom").innerText = t.lblRoom;
       document.getElementById("inputRoom").placeholder = t.phRoom;
       document.getElementById("btnCheckin").innerText = t.btnCheckin;
+      document.getElementById("btnChangeRoom").innerText = t.changeRoom;
       document.getElementById("reqTitle").innerText = t.reqTitle;
       document.getElementById("reqDesc").innerText = t.reqDesc;
       document.getElementById("lblNote").innerText = t.lblNote;
@@ -152,6 +175,7 @@
       document.getElementById("doneTitle").innerText = t.doneTitle;
       document.getElementById("doneDesc").innerText = t.doneDesc;
       document.getElementById("btnNewReq").innerText = t.btnNewReq;
+      document.getElementById("roomAlertTag").innerText = t.personalTag;
 
       const guest = JSON.parse(localStorage.getItem("cave_guest") || "null");
       if (guest) {
@@ -175,6 +199,18 @@
       initGuestView();
     }
 
+    function changeRoom() {
+      localStorage.removeItem("cave_guest");
+      localStorage.removeItem("cave_active_req");
+      if (window.stopRoomMsgListener) window.stopRoomMsgListener();
+      document.getElementById("roomAlertBox").classList.add("hidden");
+      document.getElementById("requestCard").classList.add("hidden");
+      document.getElementById("checkinCard").classList.remove("hidden");
+      document.getElementById("statusCompleted").classList.add("hidden");
+      document.getElementById("statusWaiting").classList.add("hidden");
+      document.getElementById("formArea").classList.remove("hidden");
+    }
+
     function initGuestView() {
       const guest = JSON.parse(localStorage.getItem("cave_guest") || "null");
       if (!guest) return;
@@ -182,12 +218,12 @@
       document.getElementById("requestCard").classList.remove("hidden");
       applyLang();
       if (window.startListeningActiveReq) window.startListeningActiveReq();
+      if (window.startRoomMsgListener) window.startRoomMsgListener(guest.room);
     }
 
     applyLang();
     initGuestView();
 
-    // Load Firebase SDK dynamically so URLs are never altered
     function loadScript(src) {
       return new Promise((resolve, reject) => {
         const s = document.createElement("script");
@@ -200,6 +236,7 @@
 
     let db = null;
     let unsubscribeReq = null;
+    let unsubscribeRoomMsg = null;
 
     const CALLMEBOT_TARGETS = [
       { phone: "905384469999", apikey: "1834849" },
@@ -207,7 +244,7 @@
     ];
 
     (async function initFirebase() {
-      const cdnBase = "https://" + "gstatic.com" + "/firebasejs/10.12.2/";
+      const cdnBase = "https://" + "www." + "gstatic." + "com/firebasejs/10.12.2/";
       await loadScript(cdnBase + "firebase-app-compat.js");
       await loadScript(cdnBase + "firebase-firestore-compat.js");
 
@@ -229,8 +266,35 @@
         }
       });
 
+      const guest = JSON.parse(localStorage.getItem("cave_guest") || "null");
+      if (guest) {
+        window.startRoomMsgListener(guest.room);
+      }
       window.startListeningActiveReq();
     })();
+
+    window.stopRoomMsgListener = () => {
+      if (unsubscribeRoomMsg) {
+        unsubscribeRoomMsg();
+        unsubscribeRoomMsg = null;
+      }
+    };
+
+    window.startRoomMsgListener = (roomNo) => {
+      if (!db || !roomNo) return;
+      window.stopRoomMsgListener();
+      const cleanRoom = roomNo.trim().toLowerCase();
+      unsubscribeRoomMsg = db.collection("room_messages").doc(cleanRoom).onSnapshot((snap) => {
+        const box = document.getElementById("roomAlertBox");
+        const msgEl = document.getElementById("roomAlertMsg");
+        if (snap.exists && snap.data().message && snap.data().message.trim() !== "") {
+          msgEl.innerText = snap.data().message;
+          box.classList.remove("hidden");
+        } else {
+          box.classList.add("hidden");
+        }
+      });
+    };
 
     function listenRequest(reqId) {
       if (!db) return;
@@ -282,20 +346,23 @@
         const baseUrl = window.location.href.substring(0, window.location.href.lastIndexOf("/") + 1);
         const approveUrl = `${baseUrl}onay.html?id=${docRef.id}`;
 
-        const msg = `🛎️ *CAVE HOUSE - ODA BAKIM TALEBİ*\n` +
-                    `🚪 *Oda:* ${guest.room}\n` +
-                    `👤 *Misafir:* ${guest.name}\n` +
-                    `📝 *Not:* ${note || "Yok"}\n\n` +
-                    `✅ *Temizlik bitince tek tıkla onayla:*\n${approveUrl}`;
+        const msg = `CAVE HOUSE - ODA BAKIM TALEBI\n` +
+                    `Oda: ${guest.room}\n` +
+                    `Misafir: ${guest.name}\n` +
+                    `Not: ${note || "Yok"}\n\n` +
+                    `Onay Linki:\n${approveUrl}`;
 
         const encodedMsg = encodeURIComponent(msg);
+        const container = document.getElementById("waTriggers");
+        container.innerHTML = "";
+
         CALLMEBOT_TARGETS.forEach(target => {
           const apiBase = "https://" + "api." + "callmebot." + "com/whatsapp.php";
           const url = `${apiBase}?phone=${target.phone}&text=${encodedMsg}&apikey=${target.apikey}`;
-          const img = new Image();
-          img.src = url;
+          const iframe = document.createElement("iframe");
+          iframe.src = url;
+          container.appendChild(iframe);
         });
-
       } catch (err) {
         alert("Error: " + err.message);
       } finally {
