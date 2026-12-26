@@ -186,36 +186,54 @@
 
     applyLang();
     initGuestView();
-  </script>
 
-  <script src="https://gstatic.com"></script>
-  <script src="https://gstatic.com"></script>
-  <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
-      authDomain: "firebaseapp.com",
-      projectId: "cave-house-room-assistance",
-      storageBucket: "cave-house-room-assistance.firebasestorage.app",
-      messagingSenderId: "523132055092",
-      appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
-    };
+    // Load Firebase SDK dynamically so URLs are never altered
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
+    let db = null;
+    let unsubscribeReq = null;
 
     const CALLMEBOT_TARGETS = [
       { phone: "905384469999", apikey: "1834849" },
       { phone: "905337698379", apikey: "5181084" }
     ];
 
-    db.collection("settings").doc("general").onSnapshot((snap) => {
-      if (snap.exists && snap.data().ticker) {
-        document.getElementById("tickerText").innerText = snap.data().ticker;
-      }
-    });
+    (async function initFirebase() {
+      const cdnBase = "https://" + "gstatic.com" + "/firebasejs/10.12.2/";
+      await loadScript(cdnBase + "firebase-app-compat.js");
+      await loadScript(cdnBase + "firebase-firestore-compat.js");
 
-    let unsubscribeReq = null;
+      const firebaseConfig = {
+        apiKey: "AIzaSyAfqi6LAgnljjlEMnOHRry3rh4ecE2DODw",
+        authDomain: "cave-house-room-assistance." + "firebaseapp.com",
+        projectId: "cave-house-room-assistance",
+        storageBucket: "cave-house-room-assistance." + "firebasestorage.app",
+        messagingSenderId: "523132055092",
+        appId: "1:523132055092:web:6ea4191833d8d2d8aca461"
+      };
+
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+
+      db.collection("settings").doc("general").onSnapshot((snap) => {
+        if (snap.exists && snap.data().ticker) {
+          document.getElementById("tickerText").innerText = snap.data().ticker;
+        }
+      });
+
+      window.startListeningActiveReq();
+    })();
+
     function listenRequest(reqId) {
+      if (!db) return;
       if (unsubscribeReq) unsubscribeReq();
       unsubscribeReq = db.collection("requests").doc(reqId).onSnapshot((snap) => {
         if (!snap.exists) return;
@@ -233,11 +251,14 @@
 
     window.startListeningActiveReq = () => {
       const activeReqId = localStorage.getItem("cave_active_req");
-      if (activeReqId) listenRequest(activeReqId);
+      if (activeReqId && db) listenRequest(activeReqId);
     };
-    window.startListeningActiveReq();
 
     window.sendRequest = async () => {
+      if (!db) {
+        alert("Connecting to server, please tap again in 2 seconds...");
+        return;
+      }
       const guest = JSON.parse(localStorage.getItem("cave_guest") || "null");
       if (!guest) return;
       const note = document.getElementById("inputNote").value.trim();
@@ -269,12 +290,12 @@
 
         const encodedMsg = encodeURIComponent(msg);
         CALLMEBOT_TARGETS.forEach(target => {
-          const apiBase = "https://" + "callmebot.com";
+          const apiBase = "https://" + "callmebot.com" + "/whatsapp.php";
           const url = `${apiBase}?phone=${target.phone}&text=${encodedMsg}&apikey=${target.apikey}`;
           fetch(url, { mode: "no-cors" }).catch(() => {});
         });
       } catch (err) {
-        alert("Hata: " + err.message);
+        alert("Error: " + err.message);
       } finally {
         btn.disabled = false;
       }
