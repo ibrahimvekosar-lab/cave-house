@@ -1,0 +1,18 @@
+{
+  "name": "Cave House — Dijital Oda Asistanı",
+  "short_name": "Cave House",
+  "description": "Butik mağara oteli dijital oda asistanı — misafir giriş, oda bakımı ve yönetim paneli",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f4f0",
+  "theme_color": "#b87a3d",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
